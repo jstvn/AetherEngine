@@ -316,7 +316,11 @@ struct PerFrameBenchmark {
             if let times = try? stage.process(frame) { steps.append(times) } else { failures += 1 }
         }
         func median(_ key: KeyPath<FrameUpscaler.StageTimes, Double>) -> Double {
-            let sorted = steps.map { $0[keyPath: key] }.sorted()
+            // Modified on 2026-12-29 for Lorca: a loop instead of `map`, because Xcode 26.6 rejects capturing `key`
+            // in the closure in Release builds. The result is unchanged.
+            var sorted: [Double] = []
+            for times in steps { sorted.append(times[keyPath: key]) }
+            sorted.sort()
             return sorted.isEmpty ? 0 : sorted[sorted.count / 2] * 1000
         }
         var note = Self.describe(stage.plan)
